@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CortexVoice WebSocket Protocol Events",
+  "type": "object",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "session.config" },
+        "language": { "enum": ["fr", "en", "ar"] },
+        "voice_id": { "type": "string" },
+        "barge_in": { "type": "boolean" }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "const": "text.input" },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "control.interrupt" }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "ts"],
+      "properties": {
+        "type": { "const": "ping" },
+        "ts": { "type": "number" }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "session_id", "sample_rate", "provider_profile"],
+      "properties": {
+        "type": { "const": "session.ready" },
+        "session_id": { "type": "string" },
+        "sample_rate": { "type": "integer" },
+        "provider_profile": { "enum": ["local", "azure"] }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "speaking", "prob"],
+      "properties": {
+        "type": { "const": "vad.state" },
+        "speaking": { "type": "boolean" },
+        "prob": { "type": "number" }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "turn_id", "text", "language", "stt_ms"],
+      "properties": {
+        "type": { "const": "stt.final" },
+        "turn_id": { "type": "string" },
+        "text": { "type": "string" },
+        "language": { "type": "string" },
+        "stt_ms": { "type": "number" }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "turn_id", "reason"],
+      "properties": {
+        "type": { "const": "control.clear_audio" },
+        "turn_id": { "type": "string" },
+        "reason": { "type": "string" }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "turn_id", "ttfa_ms"],
+      "properties": {
+        "type": { "const": "metrics.turn" },
+        "turn_id": { "type": "string" },
+        "vad_endpoint_ms": { "type": "number" },
+        "stt_ms": { "type": "number" },
+        "rag_ms": { "type": "number" },
+        "llm_ttft_ms": { "type": "number" },
+        "tts_first_chunk_ms": { "type": "number" },
+        "ttfa_ms": { "type": "number" },
+        "cache_hit": { "type": "boolean" },
+        "tokens_in": { "type": "integer" },
+        "tokens_out": { "type": "integer" },
+        "estimated_cost_usd": { "type": "number" }
+      }
+    }
+  ]
+}
