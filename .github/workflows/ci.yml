@@ -1,0 +1,63 @@
+name: CortexVoice CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  lint-and-test-python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ai-orchestrator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest pytest-asyncio ruff aiosqlite httpx
+      - name: Ruff lint
+        run: ruff check app tests
+      - name: Run pytest
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///:memory:
+          REDIS_URL: memory://
+          PROVIDER_PROFILE: local
+        run: pytest -v
+
+  lint-and-test-node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Telephony Gateway typecheck & unit tests
+        working-directory: apps/telephony-gateway
+        run: |
+          npm ci || npm install
+          npm run typecheck
+          npm test
+      - name: Web app typecheck & build
+        working-directory: apps/web
+        run: |
+          npm ci || npm install
+          npm run typecheck
+          npm run build
+
+  docker-build-check:
+    runs-on: ubuntu-latest
+    needs: [lint-and-test-python, lint-and-test-node]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ai-orchestrator image
+        run: docker build -t cortexvoice-orchestrator:ci ./services/ai-orchestrator
+      - name: Build telephony-gateway image
+        run: docker build -t cortexvoice-telephony:ci ./apps/telephony-gateway
+      - name: Build web image
+        run: docker build -t cortexvoice-web:ci ./apps/web
